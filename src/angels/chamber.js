@@ -101,11 +101,12 @@ export class Chamber {
   }
 
   /**
-   * One step of the introduction or the defeat, Elijah standing still through both. Answers the
-   * scene to change to once the defeat is over, else null.
+   * One step of the introduction or the defeat, Elijah standing still through both with any charge
+   * let go unfired. Answers the scene to change to once the defeat is over, else null.
    */
   step() {
     this.steps += 1;
+    this.player.dropCharge();
     this.player.update(this.world, STILL);
     if (this.phase === "intro") this.stepIntro();
     else if (this.phase === "defeat") return this.stepDefeat();

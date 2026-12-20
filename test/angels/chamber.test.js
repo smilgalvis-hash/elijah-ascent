@@ -14,6 +14,8 @@ import { songs, jingles } from "../../src/audio/songs/index.js";
 import { testSong } from "../../src/audio/songs/test-song.js";
 import { testStage } from "../../src/stages/test/test-stage.js";
 import { testielSheet } from "../../src/stages/test/testiel.js";
+import { LightBolt } from "../../src/player/light-bolt.js";
+import { MEDIUM_CHARGE_STEPS } from "../../src/player/constants.js";
 
 const battleSong = songs["before-the-throne"];
 
@@ -76,8 +78,8 @@ const runUntil = (scene, input, done, keys = [], limit = 600) => {
   return steps;
 };
 
-/** The test stage with Elijah walked through its chamber gate: the angel's introduction has just begun. */
-const throughTheGate = ({ angel = testStage.angel, progress = createProgress(null) } = {}) => {
+/** The test stage with Elijah walked through its chamber gate, holding a charge if `charging`: the angel's introduction has just begun. */
+const throughTheGate = ({ angel = testStage.angel, progress = createProgress(null), charging = false } = {}) => {
   const audio = recordingAudio();
   const changes = [];
   const scene = new StageScene({
@@ -88,7 +90,13 @@ const throughTheGate = ({ angel = testStage.angel, progress = createProgress(nul
   const input = new Input();
   scene.enterRoom(scene.rooms[3]);
   scene.player.reset(200, 144);
+  if (charging) {
+    runUntil(scene, input, () => !scene.player.appearing);
+    input.keyDown("KeyX");
+    run(scene, input, MEDIUM_CHARGE_STEPS - 1);
+  }
   runUntil(scene, input, () => scene.inChamber && scene.state === "playing", ["ArrowRight"]);
+  if (charging) input.keyUp("KeyX");
   return { scene, audio, input, changes, progress };
 };
 
@@ -129,6 +137,44 @@ test("W1.2 — the introduction holds Elijah still for 3 s while the angel desce
   assert.equal(chamber.fighting, true);
   run(scene, input, 30, ["ArrowLeft"]);
   assert.ok(player.x < standing, "once it is over he moves");
+});
+
+const bolts = (scene) => scene.world.entities.filter((entity) => entity instanceof LightBolt);
+
+test("W1.2 — a charge carried through the chamber gate is let go unfired, and the angel starts whole", () => {
+  const setup = throughTheGate({ charging: true });
+  const { scene, input } = setup;
+  assert.ok(scene.player.chargeSteps >= MEDIUM_CHARGE_STEPS, "he reaches the gate charging");
+  run(scene, input, 1);
+  assert.deepEqual(bolts(scene), [], "no bolt during the introduction");
+  toBattle(setup);
+  assert.deepEqual(bolts(scene), [], "none waiting when the battle begins");
+  assert.equal(scene.chamber.angel.health, 28);
+  run(scene, input, 60);
+  assert.equal(scene.chamber.angel.health, 28, "nothing strikes the angel without a shot");
+});
+
+test("W1.5 — a charge held as the angel falls is let go unfired through the defeat", () => {
+  const setup = toBattle(throughTheGate());
+  const { scene, input } = setup;
+  input.keyDown("KeyX");
+  for (let step = 0; step < MEDIUM_CHARGE_STEPS; step += 1) {
+    input.step();
+    scene.update(input);
+  }
+  assert.ok(scene.player.chargeSteps >= MEDIUM_CHARGE_STEPS, "charging as the angel falls");
+  const { angel } = scene.chamber;
+  Object.assign(angel, { health: 1, invulnerableSteps: 0 });
+  strike(angel, "light-bolt");
+  input.step();
+  scene.update(input);
+  assert.equal(scene.chamber.phase, "defeat");
+  input.keyUp("KeyX");
+  for (let step = 0; step < DEFEAT_STEPS - 1; step += 1) {
+    input.step();
+    scene.update(input);
+    assert.deepEqual(scene.world.entities, [angel], `only the angel, step ${step}`);
+  }
 });
 
 test("W1.2 — the angel lands at the chamber's centre and poses as its banner types out", () => {
