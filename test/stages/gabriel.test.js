@@ -350,6 +350,24 @@ test("spear-of-light: he rises off screen, the marker shines 30 steps under Elij
   assert.equal(plunges(13).count, 2);
 });
 
+test("spear-of-light: with Elijah against either chamber wall he still lands on the floor and strikes him", () => {
+  for (const playerX of [16, 20, 220, 224]) {
+    const { world, angel, player, step } = fight({ playerX });
+    const standing = { x: player.x, width: player.width };
+    const health = player.health;
+    angel.begin("spear-of-light", world);
+    let landed = false;
+    for (let steps = 0; steps < 400 && !landed; steps += 1) {
+      step();
+      landed = angel.memory.spear?.phase === "recover";
+    }
+    assert.ok(landed, `he lands with Elijah's centre at ${standing.x + standing.width / 2}`);
+    assert.equal(angel.y + angel.height, 192, `feet on the floor with Elijah at ${playerX}`);
+    assert.ok(angel.x < standing.x + standing.width && standing.x < angel.x + angel.width, `over Elijah at ${playerX}`);
+    assert.ok(player.health < health, `Elijah struck at ${playerX}`);
+  }
+});
+
 test("summon-heralds: his hand is raised for 20 steps, two scroll-bearers appear, and never more than two are alive", () => {
   const { world, angel, step } = fight();
   angel.begin("summon-heralds", world);

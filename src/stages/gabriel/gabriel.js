@@ -170,7 +170,8 @@ const patterns = {
       if (spear.phase === "rise") {
         angel.vy = -RISE_SPEED;
         if (angel.y + angel.height >= 0) return null;
-        const x = Math.max(angel.width / 2, Math.min(world.room.width - angel.width / 2, world.player.centreX));
+        const inset = TILE_SIZE + angel.width / 2;
+        const x = Math.max(inset, Math.min(world.room.width - inset, world.player.centreX));
         const floorY = floorAt(world, x);
         world.spawn(new SpearMarker({ x, floorY }));
         Object.assign(angel, { x: x - angel.width / 2, vy: 0, frame: "spear" });
