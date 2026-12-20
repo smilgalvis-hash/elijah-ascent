@@ -5,6 +5,7 @@ import { startLoop } from "./engine/loop.js";
 import { readBootParameters } from "./engine/boot-parameters.js";
 import { PlaceholderTitle } from "./screens/placeholder-title.js";
 import { Jukebox } from "./screens/jukebox.js";
+import { StageScene } from "./world/stage-scene.js";
 import { audio } from "./audio/audio.js";
 import { MuteIndicator } from "./audio/mute-indicator.js";
 
@@ -23,6 +24,7 @@ const muteIndicator = new MuteIndicator();
 
 scenes.register("title", () => new PlaceholderTitle());
 scenes.register("jukebox", () => new Jukebox());
+scenes.register("stage", () => new StageScene());
 
 const boot = readBootParameters(window.location.search);
 scenes.change(boot.sceneId, boot.parameters);
