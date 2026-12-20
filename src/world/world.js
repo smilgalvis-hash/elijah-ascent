@@ -21,6 +21,7 @@ export class World {
     this.platformTopsBefore = new Map();
     /** The left edge of the view the stage shows, so a shot knows when it has left the screen. */
     this.cameraX = 0;
+    this.shake = { pixels: 0, steps: 0 };
     this.behaviourAt = (column, row) => this.room.behaviourAt(column, row);
   }
 
@@ -106,8 +107,20 @@ export class World {
     this.audio?.playEffect(name);
   }
 
+  /** Shakes the view by `pixels` for the next `steps` steps of play. */
+  shakeScreen(pixels, steps) {
+    this.shake = { pixels, steps };
+  }
+
+  /** How far the view is thrown sideways on this step: alternately left and right while it shakes. */
+  shakeOffset() {
+    if (this.shake.steps <= 0) return 0;
+    return this.shake.steps % 2 === 0 ? this.shake.pixels : -this.shake.pixels;
+  }
+
   /** One step of play: platforms move and carry their riders, then the player, then everything else. */
   step(input) {
+    if (this.shake.steps > 0) this.shake.steps -= 1;
     const platforms = this.entities.filter((entity) => entity.solidTop && entity.isAlive);
     this.platformTopsBefore = new Map(platforms.map((platform) => [platform, platform.y]));
     for (const platform of platforms) this.carry(platform);

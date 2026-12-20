@@ -335,3 +335,30 @@ export function animationFrame(animation, ticks) {
   const { frames: names } = animation;
   return animation.loop ? names[index % names.length] : names[Math.min(index, names.length - 1)];
 }
+
+/** The palette slots a power recolours: 8–9 the tunic, c–d the mantle. */
+export const TUNIC_SLOTS = Object.freeze([8, 9]);
+export const MANTLE_SLOTS = Object.freeze([12, 13]);
+
+/**
+ * What Elijah wears with each power equipped (BR5.2), as tunic and mantle colours, each a light and a
+ * shade: Whirlwind sky blue and silver, Living Coal ember orange and dark red, Trumpet Call gold and
+ * royal purple.
+ */
+export const POWER_COLOURS = Object.freeze({
+  whirlwind: { tunic: ["#78c8f8", "#3c88c8"], mantle: ["#d0d8e4", "#8890a4"] },
+  "living-coal": { tunic: ["#f89038", "#c05818"], mantle: ["#8c1c1c", "#4c0c10"] },
+  "trumpet-call": { tunic: ["#f8d850", "#c89820"], mantle: ["#6a30b0", "#3c1870"] },
+});
+
+const powerPalettes = Object.fromEntries(Object.entries(POWER_COLOURS).map(([weaponId, { tunic, mantle }]) => {
+  const palette = [...elijahSheet.palette];
+  TUNIC_SLOTS.forEach((slot, shade) => { palette[slot] = tunic[shade]; });
+  MANTLE_SLOTS.forEach((slot, shade) => { palette[slot] = mantle[shade]; });
+  return [weaponId, Object.freeze(palette)];
+}));
+
+/** The palette he is drawn in with `weaponId` equipped: his own white, gold and crimson for the Light Bolt. */
+export function paletteFor(weaponId) {
+  return powerPalettes[weaponId] ?? elijahSheet.palette;
+}
