@@ -4,6 +4,9 @@ import { scenes } from "./engine/scenes.js";
 import { startLoop } from "./engine/loop.js";
 import { readBootParameters } from "./engine/boot-parameters.js";
 import { PlaceholderTitle } from "./screens/placeholder-title.js";
+import { Jukebox } from "./screens/jukebox.js";
+import { audio } from "./audio/audio.js";
+import { MuteIndicator } from "./audio/mute-indicator.js";
 
 const screen = new Screen(document.getElementById("screen"));
 screen.fitTo(window);
@@ -12,7 +15,14 @@ window.addEventListener("resize", () => screen.fitTo(window));
 const input = new Input();
 attachKeyboard(input, window);
 
+// Sound waits for the player's first key press or click (NFR7).
+const unlockAudio = () => audio.unlock();
+window.addEventListener("keydown", unlockAudio);
+window.addEventListener("pointerdown", unlockAudio);
+const muteIndicator = new MuteIndicator();
+
 scenes.register("title", () => new PlaceholderTitle());
+scenes.register("jukebox", () => new Jukebox());
 
 const boot = readBootParameters(window.location.search);
 scenes.change(boot.sceneId, boot.parameters);
@@ -20,10 +30,13 @@ scenes.change(boot.sceneId, boot.parameters);
 startLoop({
   update() {
     input.step();
+    if (input.pressed("mute")) muteIndicator.show(audio.toggleMute());
     scenes.update(input);
+    muteIndicator.update();
   },
   draw() {
     scenes.draw(screen);
+    muteIndicator.draw(screen);
   },
   requestFrame: (callback) => window.requestAnimationFrame(callback),
 });
