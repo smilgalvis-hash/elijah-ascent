@@ -30,6 +30,18 @@ number that fits the window.
 - `index.html?scene=<id>` opens a scene directly: `title`, `stage-select`, `stage`, `power-received`
   or `heaven`. An id nobody registered shows `UNKNOWN SCENE: <id>`.
 - `index.html?stage=<stageId>` opens the `stage` scene on that stage.
+- `index.html?scene=jukebox` lists every song, jingle and sound effect: up and down choose, Z plays
+  and X stops.
+
+## Sound
+
+Nothing plays until the first key press or click. M mutes and unmutes everything.
+
+Songs are data in `src/audio/songs/`, registered in its `index.js`. Each channel names a wave
+(`pulse12`, `pulse25`, `pulse50`, `triangle`, `sawtooth` or `noise`) and its notes as text:
+`C4:8` is an eighth-note C in octave 4, `G#3:4.` a dotted quarter, `r:4` a rest, `k`, `s` and `h`
+kick, snare and hat, and a trailing `~` ties a note into the next one of the same pitch. Durations
+are 1, 2, 4, 8 and 16; songs are in 4/4 and loop from `loopFromBar`.
 
 ## Test
 
@@ -37,12 +49,13 @@ number that fits the window.
 node --test
 ```
 
-Node 20 or newer. The timestep, input, sprite sheets, scenes and progress are pure modules tested
-without a browser.
+Node 20 or newer. The timestep, input, sprite sheets, scenes, progress, note parser and music
+schedule are pure modules tested without a browser.
 
 ## Layout
 
 - `src/engine/` — loop, screen and scaling, input, scenes, sprite sheets, pixel font, progress.
+- `src/audio/` — note parser, schedule, chip synthesiser, effects, the `audio` player and the songs.
 - `src/screens/` — the screens; `placeholder-title.js` stands in for the title screen.
 - `test/` mirrors `src/`.
 

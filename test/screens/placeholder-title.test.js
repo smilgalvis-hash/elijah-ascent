@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { PlaceholderTitle, testSpriteSheet } from "../../src/screens/placeholder-title.js";
 import { Input } from "../../src/engine/input.js";
 import { validateSheet } from "../../src/engine/sprite-sheet.js";
+import { testSong } from "../../src/audio/songs/test-song.js";
 
 test("the test sprite moves one pixel per step while an arrow key is held", () => {
   const title = new PlaceholderTitle();
@@ -47,4 +48,11 @@ test("holding jump counts one press", () => {
 
 test("the test sprite is a valid 8×8 sheet", () => {
   assert.doesNotThrow(() => validateSheet(testSpriteSheet));
+});
+
+test("the title asks for its song on entering, so it starts with the first key press", () => {
+  const played = [];
+  const title = new PlaceholderTitle({ playSong: (song) => played.push(song) });
+  title.enter({});
+  assert.deepEqual(played, [testSong]);
 });

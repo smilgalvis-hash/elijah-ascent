@@ -1,4 +1,6 @@
 import { LOGICAL_WIDTH, LOGICAL_HEIGHT } from "../engine/screen.js";
+import { audio } from "../audio/audio.js";
+import { testSong } from "../audio/songs/test-song.js";
 
 const TITLE = "ELIJAH'S ASCENT";
 const SPRITE_SIZE = 8;
@@ -27,10 +29,15 @@ const clamp = (value, lowest, highest) => Math.min(highest, Math.max(lowest, val
 
 /**
  * Stands in for the `title` scene until the real title screen exists: it proves the screen, the
- * pixel font, palette sprites and the keyboard work together.
+ * pixel font, palette sprites, the keyboard and the music work together.
  */
 export class PlaceholderTitle {
+  constructor(player = audio) {
+    this.player = player;
+  }
+
   enter() {
+    this.player.playSong(testSong);
     this.x = (LOGICAL_WIDTH - SPRITE_SIZE) / 2;
     this.y = 136;
     this.jumpPresses = 0;
