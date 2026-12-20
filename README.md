@@ -39,6 +39,10 @@ number that fits the window.
 - `index.html?stage=test&powers=all` lends Elijah every power for that visit, without recording any:
   Q and E switch, Enter pauses on the weapon menu, and the training dummy on room 0's middle floor
   floats up what each hit would deal Kerubiel, Seraphiel and Gabriel, a weakness in gold.
+- `index.html?stage=gabriel` opens The Herald's Tower, Gabriel's trial: twelve rooms climbing from
+  the bells at the tower's foot to the chamber gate under the stars, with its checkpoint in the room-5
+  belfry. Gabriel grants Trumpet Call; add `&powers=all` to try Living Coal, his weakness, on him.
+  `test/stages/gabriel-route.js` writes out a route through every room, and the tests play it.
 - `index.html?scene=jukebox` lists every song, jingle and sound effect: up and down choose, Z plays
   and X stops.
 
