@@ -1,6 +1,6 @@
 /**
- * A four-bar original tune that loops from its first bar: the sequencer's fixture and the music the
- * placeholder title plays until the real title song exists.
+ * A four-bar original tune that loops from its first bar: the sequencer's fixture and the test
+ * stage's music.
  */
 export const testSong = {
   title: "Test Song", tempo: 120, loopFromBar: 1,

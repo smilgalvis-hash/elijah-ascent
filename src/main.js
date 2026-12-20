@@ -3,7 +3,9 @@ import { Input, attachKeyboard } from "./engine/input.js";
 import { scenes } from "./engine/scenes.js";
 import { startLoop } from "./engine/loop.js";
 import { readBootParameters } from "./engine/boot-parameters.js";
-import { PlaceholderTitle } from "./screens/placeholder-title.js";
+import { TitleScene } from "./screens/title-scene.js";
+import { StageSelectScene, seedProgressFromQuery } from "./screens/stage-select-scene.js";
+import { HeavenScene } from "./screens/heaven-scene.js";
 import { Jukebox } from "./screens/jukebox.js";
 import { StageScene } from "./world/stage-scene.js";
 import { PowerReceivedScene } from "./angels/power-received-scene.js";
@@ -23,11 +25,14 @@ window.addEventListener("keydown", unlockAudio);
 window.addEventListener("pointerdown", unlockAudio);
 const muteIndicator = new MuteIndicator();
 
-scenes.register("title", () => new PlaceholderTitle());
+scenes.register("title", () => new TitleScene());
+scenes.register("stage-select", () => new StageSelectScene());
+scenes.register("heaven", () => new HeavenScene());
 scenes.register("jukebox", () => new Jukebox());
 scenes.register("stage", () => new StageScene());
 scenes.register("power-received", () => new PowerReceivedScene());
 
+seedProgressFromQuery(window.location.search);
 const boot = readBootParameters(window.location.search);
 scenes.change(boot.sceneId, boot.parameters);
 
