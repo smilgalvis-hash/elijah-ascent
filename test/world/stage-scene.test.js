@@ -71,7 +71,21 @@ const place = (scene, roomIndex, x, y) => {
 test("the test stage starts in its first room with the box at full health", () => {
   const { scene } = play();
   assert.equal(scene.room.index, 0);
-  assert.deepEqual([scene.player.x, scene.player.y, scene.player.health], [32, 160, 28]);
+  assert.deepEqual([scene.player.x, scene.player.y, scene.player.health], [32, 176, 28]);
+});
+
+test("AC3.1 — the box jumps up through room 0's one-way plank from beneath it and lands on top", () => {
+  const { scene, input } = play();
+  runUntil(scene, input, () => scene.player.onGround);
+  assert.equal(scene.player.y + scene.player.height, 192, "it starts on the floor beneath the plank");
+  let highestFeet = Infinity;
+  run(scene, input, 1, ["KeyZ"]);
+  runUntil(scene, input, () => {
+    highestFeet = Math.min(highestFeet, scene.player.y + scene.player.height);
+    return scene.player.onGround;
+  });
+  assert.ok(highestFeet < 160, `its feet rose above the plank's top, to ${highestFeet}`);
+  assert.equal(scene.player.y + scene.player.height, 160, "it stands on the plank");
 });
 
 test("AC3.3 — crossing a room exit freezes play for 60 steps and resumes in the next room", () => {
@@ -128,7 +142,7 @@ test("dying before the checkpoint restarts at the stage start, with the room's s
   scene.player.health = 0;
   run(scene, input, 1 + DEATH_STEPS);
   assert.equal(scene.room.index, 0);
-  assert.deepEqual([scene.player.x, scene.player.y], [32, 160]);
+  assert.deepEqual([scene.player.x, scene.player.y], [32, 176]);
   assert.equal(scene.world.entities.find((entity) => entity.solidTop).x, 224);
 });
 
