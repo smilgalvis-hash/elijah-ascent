@@ -4,6 +4,7 @@ import { TileMap } from "../../src/world/tile-map.js";
 import { World } from "../../src/world/world.js";
 import { MovingPlatform } from "../../src/world/platform.js";
 import { PlaceholderPlayer } from "../../src/world/placeholder-player.js";
+import { Enemy } from "../../src/world/enemy.js";
 import { Input } from "../../src/engine/input.js";
 
 const blank = "................";
@@ -65,6 +66,35 @@ test("a platform rising under the player lifts him, and a ceiling stops the lift
   }
   assert.equal(highest, 6 * 16, "the ceiling's underside holds him");
   assert.ok(platform.y < 6 * 16, "the platform rose on past him");
+});
+
+/** Drops a faller from `y` onto a wide platform rising from 190 toward 40; answers whether it landed. */
+const landsOnRisingPlatform = (y, makeFaller) => {
+  const { world, player } = worldIn(open);
+  const platform = world.spawn(new MovingPlatform({ x: 0, y: 190, toY: 40, width: 200, tileset }));
+  const faller = makeFaller(world, player);
+  faller.reset?.(100, y);
+  if (!faller.reset) faller.y = y;
+  const input = new Input();
+  for (let step = 0; step < 120; step += 1) {
+    steps(world, input, 1);
+    if (faller.standingOn === platform) return true;
+    if (faller.y > platform.y) return false;
+  }
+  return false;
+};
+
+test("a box falling onto a rising platform lands on it from every drop height", () => {
+  for (let y = 0; y < 60; y += 0.25) {
+    assert.ok(landsOnRisingPlatform(y, (world, player) => player), `dropped from y ${y}`);
+  }
+});
+
+test("an enemy falling onto a rising platform lands on it from every drop height", () => {
+  for (let y = 0; y < 60; y += 0.25) {
+    const fall = (world) => world.spawn(new Enemy({ x: 100, y, contactDamage: 0 }));
+    assert.ok(landsOnRisingPlatform(y, fall), `dropped from y ${y}`);
+  }
 });
 
 test("a platform sinking under the player keeps him on it every step", () => {

@@ -18,6 +18,7 @@ export class World {
     this.random = random;
     this.room = null;
     this.entities = [];
+    this.platformTopsBefore = new Map();
     this.behaviourAt = (column, row) => this.room.behaviourAt(column, row);
   }
 
@@ -47,6 +48,10 @@ export class World {
   /**
    * Moves an entity through the room's tiles and onto any platform it falls on, and answers how it
    * was stopped: `blockedX`, `blockedY`, `landed`, and the `platform` it landed on, if any.
+   *
+   * A faller lands on a platform whose top it was above at the start of the step, wherever the
+   * platform has moved to since, so a rising platform cannot slip past it; unless a ceiling holds
+   * the faller below that top, as when a platform lifts it into one and rises on past.
    */
   moveEntity(entity, dx, dy, options = {}) {
     const previousBottom = entity.y + entity.height;
@@ -55,8 +60,10 @@ export class World {
     if (dy > 0 && !options.passOneWay) {
       for (const candidate of this.entities) {
         if (!candidate.solidTop || candidate === entity || !candidate.isAlive) continue;
-        if (previousBottom > candidate.y + LANDING_TOLERANCE || moved.y + entity.height < candidate.y) continue;
+        const lowestTop = Math.max(candidate.y, this.platformTopsBefore.get(candidate) ?? candidate.y);
+        if (previousBottom > lowestTop + LANDING_TOLERANCE || moved.y + entity.height < candidate.y) continue;
         if (!sideBySide(entity, moved.x, candidate)) continue;
+        if (!this.canRiseTo(entity, moved.x, candidate.y - entity.height)) continue;
         if (!platform || candidate.y < platform.y) platform = candidate;
       }
     }
@@ -64,6 +71,12 @@ export class World {
     entity.x = moved.x;
     entity.y = moved.y;
     return { ...moved, platform };
+  }
+
+  canRiseTo(entity, x, y) {
+    if (y >= entity.y) return true;
+    const box = { x, y: entity.y, width: entity.width, height: entity.height };
+    return !moveBox(box, 0, y - entity.y, this.behaviourAt, { passOneWay: true }).blockedY;
   }
 
   pushPlayer(dx, dy) {
@@ -93,10 +106,13 @@ export class World {
 
   /** One step of play: platforms move and carry their riders, then the player, then everything else. */
   step(input) {
-    for (const platform of this.entities.filter((entity) => entity.solidTop && entity.isAlive)) this.carry(platform);
+    const platforms = this.entities.filter((entity) => entity.solidTop && entity.isAlive);
+    this.platformTopsBefore = new Map(platforms.map((platform) => [platform, platform.y]));
+    for (const platform of platforms) this.carry(platform);
     this.player.update(this, input);
     for (const entity of [...this.entities]) if (!entity.solidTop && entity.isAlive) entity.update(this);
     this.entities = this.entities.filter((entity) => entity.isAlive);
+    this.platformTopsBefore.clear();
   }
 
   carry(platform) {
