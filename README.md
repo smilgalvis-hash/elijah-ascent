@@ -31,8 +31,9 @@ number that fits the window.
   or `heaven`. An id nobody registered shows `UNKNOWN SCENE: <id>`.
 - `index.html?stage=<stageId>` opens the `stage` scene on that stage; an id no stage has shows
   `UNKNOWN STAGE: <id>`.
-- `index.html?stage=test` opens the five-room test stage, played by a placeholder box: arrows move,
-  Z jumps, up and down climb ladders, Z lets go of one.
+- `index.html?stage=test` opens the five-room test stage, played by Elijah: arrows move, Z jumps
+  (tap for a hop, hold for a full jump), X fires a Light Bolt and holding it charges a bigger one, up
+  and down climb ladders, Z lets go of one.
 - `index.html?scene=jukebox` lists every song, jingle and sound effect: up and down choose, Z plays
   and X stops.
 
@@ -63,8 +64,8 @@ node --test
 ```
 
 Node 20 or newer. The timestep, input, sprite sheets, scenes, progress, note parser, music
-schedule, tile collision, room transitions and the stage scene are pure modules tested without a
-browser.
+schedule, tile collision, room transitions, the stage scene and Elijah's movement, charge, hurt and
+bolts are pure modules tested without a browser.
 
 ## Layout
 
@@ -72,7 +73,8 @@ browser.
 - `src/audio/` — note parser, schedule, chip synthesiser, effects, the `audio` player and the songs.
 - `src/screens/` — the screens; `placeholder-title.js` stands in for the title screen.
 - `src/world/` — tile maps, collision, camera and rooms, entities and enemies, the HUD and the
-  `stage` scene; `placeholder-player.js` stands in for Elijah.
+  `stage` scene.
+- `src/player/` — Elijah: his movement, charge, hurt, the Light Bolt and his sprite sheet.
 - `src/stages/` — the stage definitions; `test/` is the test stage.
 - `test/` mirrors `src/`.
 

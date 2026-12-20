@@ -1,5 +1,5 @@
-import { Entity, GRAVITY, MAXIMUM_FALL_SPEED } from "./entity.js";
-import { TILE_SIZE } from "./tile-map.js";
+import { Entity, GRAVITY, MAXIMUM_FALL_SPEED } from "../../src/world/entity.js";
+import { TILE_SIZE } from "../../src/world/tile-map.js";
 
 export const MAXIMUM_HEALTH = 28;
 export const RUN_SPEED = 1.5;
@@ -12,10 +12,10 @@ const tileBefore = (edge) => Math.ceil(edge / TILE_SIZE) - 1;
 const axis = (input, negative, positive) => (input.held(positive) ? 1 : 0) - (input.held(negative) ? 1 : 0);
 
 /**
- * The 16×16 box that plays every stage until Elijah exists: it runs, jumps, falls, climbs ladders
- * and has a health bar, so the world can be walked and judged without a hero.
+ * A 16×16 box player that runs, jumps, falls, climbs ladders and has a health bar, so the world's
+ * own rules are tried without depending on how Elijah is tuned.
  */
-export class PlaceholderPlayer extends Entity {
+export class BoxPlayer extends Entity {
   constructor() {
     super({ width: 16, height: 16 });
     this.maximumHealth = MAXIMUM_HEALTH;
