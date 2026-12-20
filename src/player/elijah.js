@@ -82,13 +82,20 @@ export class Elijah extends Entity {
     } else if (this.landSteps > 0) {
       this.landSteps -= 1;
     }
-    this.useWeapon(world, input);
+    this.useWeapon(world, input, knockback !== 0);
     this.choosePose();
   }
 
-  /** Fires on a press, charges while fire is held, and releases a charged bolt when it is let go. */
-  useWeapon(world, input) {
+  /**
+   * Fires on a press, charges while fire is held, and releases a charged bolt when it is let go.
+   * A knockback takes the weapon from him with his other controls, and the blow breaks any charge.
+   */
+  useWeapon(world, input, knockedBack) {
     if (this.firePoseSteps > 0) this.firePoseSteps -= 1;
+    if (knockedBack) {
+      this.chargeSteps = 0;
+      return;
+    }
     const charge = stepCharge(this.chargeSteps, { firePressed: input.pressed("fire"), fireHeld: input.held("fire") });
     this.chargeSteps = charge.steps;
     if (charge.charged) world.playEffect("charge");

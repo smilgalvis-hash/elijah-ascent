@@ -7,8 +7,9 @@ import { Input } from "../../src/engine/input.js";
 import { StageScene, DEATH_STEPS } from "../../src/world/stage-scene.js";
 import { Walker } from "../../src/stages/test/test-entities.js";
 import { Elijah, glowSheet } from "../../src/player/elijah.js";
+import { LightBolt } from "../../src/player/light-bolt.js";
 import { unhurt, takeDamage, stepHurt, knockbackSpeed, isProtected, burstOrbs } from "../../src/player/hurt.js";
-import { APPEAR_STEPS, KNOCKBACK_STEPS, BLINK_STEPS, MAXIMUM_HEALTH, BURST_ORBS } from "../../src/player/constants.js";
+import { APPEAR_STEPS, KNOCKBACK_STEPS, BLINK_STEPS, MAXIMUM_HEALTH, BURST_ORBS, MEDIUM_CHARGE_STEPS } from "../../src/player/constants.js";
 
 test("BR4.4 — a hit removes its damage from 28 health, then knockback and blinking protect him from the next", () => {
   const first = takeDamage(unhurt(), 4);
@@ -81,6 +82,54 @@ test("an enemy touching Elijah knocks him back away from it, blinks him and soun
     step(1);
   }
   assert.ok(shown.includes(true) && shown.includes(false), "he blinks");
+});
+
+test("BR4.4 — during the knockback fire is lost too: no bolt, no charge, and a held charge is broken", () => {
+  const effects = [];
+  const player = new Elijah();
+  const world = new World({ player, audio: { playEffect: (name) => effects.push(name) } });
+  world.enterRoom(open);
+  player.reset(112, 176);
+  const input = new Input();
+  const step = (count) => {
+    for (let index = 0; index < count; index += 1) {
+      input.step();
+      world.step(input);
+    }
+  };
+  const bolts = () => world.entities.filter((entity) => entity instanceof LightBolt);
+  const hit = () => {
+    const enemy = world.spawn(new Enemy({ x: player.x + 8, y: 176, contactDamage: 4, falls: false }));
+    step(1);
+    enemy.isAlive = false;
+    assert.equal(player.hurt.knockbackSteps, KNOCKBACK_STEPS);
+  };
+  step(APPEAR_STEPS + 2);
+
+  hit();
+  effects.length = 0;
+  input.keyDown("KeyX");
+  step(1);
+  assert.equal(bolts().length, 0, "a press during the knockback fires nothing");
+  step(MEDIUM_CHARGE_STEPS);
+  assert.equal(player.chargeSteps, 0, "holding fire through the knockback builds no charge");
+  input.keyUp("KeyX");
+  step(1);
+  assert.equal(bolts().length, 0, "letting go releases nothing");
+  assert.deepEqual(effects, []);
+
+  step(BLINK_STEPS);
+  input.keyDown("KeyX");
+  step(MEDIUM_CHARGE_STEPS);
+  assert.ok(player.chargeSteps >= MEDIUM_CHARGE_STEPS, "a charge is built before the blow");
+  for (const bolt of bolts()) bolt.isAlive = false;
+  hit();
+  effects.length = 0;
+  input.keyUp("KeyX");
+  step(KNOCKBACK_STEPS);
+  assert.equal(player.chargeSteps, 0, "the blow broke the charge he was holding");
+  assert.equal(bolts().length, 0, "and it never fires, during the knockback or after");
+  assert.ok(!effects.includes("charged-fire"));
 });
 
 test("AC4.6 — losing all health plays the burst and restarts at the checkpoint", () => {
