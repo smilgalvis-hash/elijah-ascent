@@ -29,7 +29,10 @@ number that fits the window.
 
 - `index.html?scene=<id>` opens a scene directly: `title`, `stage-select`, `stage`, `power-received`
   or `heaven`. An id nobody registered shows `UNKNOWN SCENE: <id>`.
-- `index.html?stage=<stageId>` opens the `stage` scene on that stage.
+- `index.html?stage=<stageId>` opens the `stage` scene on that stage; an id no stage has shows
+  `UNKNOWN STAGE: <id>`.
+- `index.html?stage=test` opens the five-room test stage, played by a placeholder box: arrows move,
+  Z jumps, up and down climb ladders, Z lets go of one.
 - `index.html?scene=jukebox` lists every song, jingle and sound effect: up and down choose, Z plays
   and X stops.
 
@@ -43,20 +46,34 @@ Songs are data in `src/audio/songs/`, registered in its `index.js`. Each channel
 kick, snare and hat, and a trailing `~` ties a note into the next one of the same pitch. Durations
 are 1, 2, 4, 8 and 16; songs are in 4/4 and loop from `loopFromBar`.
 
+## Stages
+
+A stage is data in `src/stages/<id>/`, registered by id in `src/stages/index.js`. Each room is 14 rows
+of 16 characters per screen (`widthInScreens`, default 1): `.` empty, `#` solid, `=` one-way
+platform, `H` ladder, `^` spikes, `~` pit of light, `G` chamber gate. `tileTypes` adds characters,
+each naming a tileset frame and one of those behaviours. `exits` name the next room by side (`left`,
+`right`, `up`, `down`). `start` and `checkpoint` are `{ room, x, y }` in tiles; `spawns` place
+`enemyTypes` by tile, each type a function of `{ x, y, spawn }` in pixels returning an entity. The
+stage also names its `tileset`, `song` and optional `backdrop.draw(screen, camera)`.
+
 ## Test
 
 ```sh
 node --test
 ```
 
-Node 20 or newer. The timestep, input, sprite sheets, scenes, progress, note parser and music
-schedule are pure modules tested without a browser.
+Node 20 or newer. The timestep, input, sprite sheets, scenes, progress, note parser, music
+schedule, tile collision, room transitions and the stage scene are pure modules tested without a
+browser.
 
 ## Layout
 
 - `src/engine/` — loop, screen and scaling, input, scenes, sprite sheets, pixel font, progress.
 - `src/audio/` — note parser, schedule, chip synthesiser, effects, the `audio` player and the songs.
 - `src/screens/` — the screens; `placeholder-title.js` stands in for the title screen.
+- `src/world/` — tile maps, collision, camera and rooms, entities and enemies, the HUD and the
+  `stage` scene; `placeholder-player.js` stands in for Elijah.
+- `src/stages/` — the stage definitions; `test/` is the test stage.
 - `test/` mirrors `src/`.
 
 Sprite sheets are data: a palette, a frame size and one string per pixel row, `"."` transparent and
