@@ -1,14 +1,16 @@
 import { LOGICAL_WIDTH } from "../engine/screen.js";
 import { Entity, overlaps } from "../world/entity.js";
 import { BOLT_SPEED, MAXIMUM_BOLTS } from "./constants.js";
+import { damageAgainst } from "../combat/damage-table.js";
+import { strike } from "../combat/weapons.js";
 
 export const WEAPON_ID = "light-bolt";
 
-/** Each bolt's size and damage by charge. */
+/** Each bolt's size by charge; its damage is the weakness table's. */
 export const BOLTS = Object.freeze({
-  light: Object.freeze({ width: 8, height: 6, damage: 1 }),
-  medium: Object.freeze({ width: 12, height: 10, damage: 2 }),
-  great: Object.freeze({ width: 20, height: 16, damage: 3 }),
+  light: Object.freeze({ width: 8, height: 6 }),
+  medium: Object.freeze({ width: 12, height: 10 }),
+  great: Object.freeze({ width: 20, height: 16 }),
 });
 
 export const boltSheet = {
@@ -73,10 +75,10 @@ export function canFire(entities) {
  */
 export class LightBolt extends Entity {
   constructor({ level = "light", centreY, handX, facing }) {
-    const { width, height, damage } = BOLTS[level];
+    const { width, height } = BOLTS[level];
     super({ x: facing > 0 ? handX : handX - width, y: Math.round(centreY - height / 2), width, height });
     this.level = level;
-    this.damage = damage;
+    this.damage = damageAgainst(WEAPON_ID, null, level);
     this.facing = facing;
     this.vx = facing * BOLT_SPEED;
     this.struck = new Set();
@@ -93,7 +95,7 @@ export class LightBolt extends Entity {
       if (target === this || !target.isAlive || !target.takeHit || this.struck.has(target)) continue;
       if (!overlaps(this, target)) continue;
       this.struck.add(target);
-      if (!target.takeHit(WEAPON_ID, this.damage)) continue;
+      if (!strike(target, WEAPON_ID, this.level)) continue;
       if (this.level === "great" && !target.isAlive) continue;
       this.isAlive = false;
       return;

@@ -5,7 +5,14 @@ import { restingBody, controlsFrom, stepMovement } from "./movement.js";
 import { unhurt, takeDamage, stepHurt, knockbackSpeed, visibleWhileBlinking, burstOrbs } from "./hurt.js";
 import { stepCharge, chargeLevel } from "./charge.js";
 import { LightBolt, canFire, WEAPON_ID } from "./light-bolt.js";
-import { elijahSheet, animationFrame } from "./elijah-sheet.js";
+import { elijahSheet, animationFrame, paletteFor } from "./elijah-sheet.js";
+import { progress } from "../engine/progress.js";
+import { cycleWeapon } from "../combat/weapons.js";
+import { fullEnergy, spendEnergy, restoreEnergy } from "../combat/energy.js";
+import { Whirlwind } from "../combat/whirlwind.js";
+import { LivingCoal, canThrow } from "../combat/living-coal.js";
+import { TrumpetCall, canSound, SHAKE_PIXELS, SHAKE_STEPS } from "../combat/trumpet-call.js";
+import { hornSheet } from "../combat/power-sprites.js";
 
 /** Steps the `land` pose is held after touching down. */
 const LAND_STEPS = 4;
@@ -26,15 +33,26 @@ export const glowSheet = {
 };
 
 /**
- * Elijah, the hero every stage is played with (FR3–FR5): he runs, jumps, climbs, fires and charges the
- * Light Bolt, is knocked back and blinks when hurt, and bursts into light when his health runs out.
+ * Elijah, the hero every stage is played with (FR3–FR5, FR8, FR9): he runs, jumps, climbs, fires and
+ * charges the Light Bolt, switches to the powers he owns and spends their energy, is knocked back and
+ * blinks when hurt, and bursts into light when his health runs out.
+ *
+ * `ownsPower` is C9's `progress.ownsPower`, or what stands in for it; his energy is full when he is made,
+ * which is when a stage starts.
  */
 export class Elijah extends Entity {
-  constructor() {
+  constructor({ ownsPower = (weaponId) => progress.ownsPower(weaponId) } = {}) {
     super({ width: ELIJAH_WIDTH, height: ELIJAH_HEIGHT });
     this.maximumHealth = MAXIMUM_HEALTH;
+    this.ownsPower = ownsPower;
     this.weaponId = WEAPON_ID;
+    this.energies = fullEnergy();
     this.reset(0, 0);
+  }
+
+  /** The equipped power's energy; the Light Bolt has none to show. */
+  get energy() {
+    return this.energies[this.weaponId];
   }
 
   /** Begins a life standing in the tile whose top-left is `x`, `y`: full health, appearing in light. */
@@ -82,8 +100,23 @@ export class Elijah extends Entity {
     } else if (this.landSteps > 0) {
       this.landSteps -= 1;
     }
+    this.switchWeapon(world, input);
     this.useWeapon(world, input, knockback !== 0);
     this.choosePose();
+  }
+
+  /** Q and E step through the weapons he owns, in table order. */
+  switchWeapon(world, input) {
+    const direction = (input.pressed("next-weapon") ? 1 : 0) - (input.pressed("previous-weapon") ? 1 : 0);
+    if (direction !== 0) this.equip(cycleWeapon(this.weaponId, direction, this.ownsPower), world);
+  }
+
+  /** Takes up `weaponId`, sounding the switch when it changes; a charge in his hands is let go. */
+  equip(weaponId, world) {
+    if (weaponId === this.weaponId) return;
+    this.weaponId = weaponId;
+    this.chargeSteps = 0;
+    world?.playEffect("weapon-switch");
   }
 
   /**
@@ -94,6 +127,10 @@ export class Elijah extends Entity {
     if (this.firePoseSteps > 0) this.firePoseSteps -= 1;
     if (knockedBack) {
       this.chargeSteps = 0;
+      return;
+    }
+    if (this.weaponId !== WEAPON_ID) {
+      if (input.pressed("fire")) this.firePower(world);
       return;
     }
     const charge = stepCharge(this.chargeSteps, { firePressed: input.pressed("fire"), fireHeld: input.held("fire") });
@@ -108,6 +145,39 @@ export class Elijah extends Entity {
     const [handX, centreY] = this.palm();
     world.spawn(new LightBolt({ level, handX, centreY, facing: this.facing }));
     world.playEffect(level === "light" ? "fire" : "charged-fire");
+  }
+
+  /**
+   * Uses the equipped power, if its energy covers the cost: the first Whirlwind press raises the ring
+   * and the next sends it off without cost; a coal is thrown while fewer than two burn; the trumpet
+   * sounds while no wave of it is travelling.
+   */
+  firePower(world) {
+    const [handX, centreY] = this.palm();
+    const ring = this.weaponId === "whirlwind"
+      && world.entities.find((entity) => entity instanceof Whirlwind && entity.isAlive && !entity.launched);
+    if (ring) {
+      ring.launch(this.facing);
+      this.firedPower(world);
+      return;
+    }
+    if (this.weaponId === "living-coal" && !canThrow(world.entities)) return;
+    if (this.weaponId === "trumpet-call" && !canSound(world.entities)) return;
+    const spent = spendEnergy(this.energies, this.weaponId);
+    if (!spent.fired) return;
+    this.energies = spent.energy;
+    if (this.weaponId === "whirlwind") world.spawn(new Whirlwind({ owner: this }));
+    if (this.weaponId === "living-coal") world.spawn(new LivingCoal({ handX, centreY, facing: this.facing }));
+    if (this.weaponId === "trumpet-call") {
+      world.spawn(new TrumpetCall({ handX, centreY: this.centreY - 8, facing: this.facing }));
+      world.shakeScreen?.(SHAKE_PIXELS, SHAKE_STEPS);
+    }
+    this.firedPower(world);
+  }
+
+  firedPower(world) {
+    this.firePoseSteps = FIRE_POSE_STEPS;
+    world.playEffect(this.weaponId);
   }
 
   /** The middle of his open palm in the room, where a bolt leaves it and a charge glows. */
@@ -125,6 +195,11 @@ export class Elijah extends Entity {
     this.hurt = result.state;
     this.climbing = false;
     world?.playEffect("hurt");
+  }
+
+  /** An energy orb tops up the equipped power. */
+  restoreEnergy(amount) {
+    this.energies = restoreEnergy(this.energies, this.weaponId, amount);
   }
 
   heal(amount) {
@@ -194,8 +269,17 @@ export class Elijah extends Entity {
       return;
     }
     if (!visibleWhileBlinking(this.hurt)) return;
-    screen.drawSprite(elijahSheet, this.frameName(), x, y, { flipped: this.facing < 0 });
+    screen.drawSprite(elijahSheet, this.frameName(), x, y, { flipped: this.facing < 0, palette: paletteFor(this.weaponId) });
     this.drawGlow(screen, camera);
+    this.drawHorn(screen, camera);
+  }
+
+  /** The horn of light he lifts while the Trumpet Call sounds, its mouthpiece in his palm. */
+  drawHorn(screen, camera) {
+    if (this.weaponId !== "trumpet-call" || this.firePoseSteps === 0) return;
+    const [handX, handY] = this.palm();
+    const left = this.facing > 0 ? handX - 2 : handX - hornSheet.frameWidth + 2;
+    screen.drawSprite(hornSheet, "horn", left - camera.x, handY - 4 - camera.y, { flipped: this.facing < 0 });
   }
 
   /** His hands glow from the first charge on, pulsing brighter at a Great Bolt, and flare as a bolt leaves. */

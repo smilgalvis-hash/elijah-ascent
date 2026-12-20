@@ -3,6 +3,7 @@ import { MovingPlatform } from "../../world/platform.js";
 import { TILE_SIZE } from "../../world/tile-map.js";
 import { testTileset } from "./test-tileset.js";
 import { PushZone, LaunchPad, Walker } from "./test-entities.js";
+import { TrainingDummy } from "./training-dummy.js";
 
 const SKY = [["#182850", 0], ["#203464", 40], ["#2a4478", 80], ["#36588e", 116], ["#4a70a6", 148]];
 const HILLS = [
@@ -31,7 +32,7 @@ export const testBackdrop = {
 /**
  * The stage every later unit is tried on: five rooms that between them use every tile behaviour, a
  * moving platform, a push zone, a launch pad, a climb up that can be fallen back down, a
- * checkpoint, and the chamber gate into an empty chamber.
+ * checkpoint, the chamber gate into an empty chamber, and a training dummy to try each weapon on.
  */
 export const testStage = {
   id: "test",
@@ -43,7 +44,8 @@ export const testStage = {
   tileTypes: { "%": { behaviour: "solid", frame: "moss" } },
   rooms: [
     {
-      // 0 — two screens wide: a one-way ledge, a spike pit, and a platform over the pit of light.
+      // 0 — two screens wide: a one-way ledge, a spike pit, the training dummy, and a platform over
+      // the pit of light.
       widthInScreens: 2,
       exits: { right: 1 },
       tiles: [
@@ -149,6 +151,7 @@ export const testStage = {
   checkpoint: { room: 3, x: 2, y: 9 },
   spawns: [
     { room: 0, x: 14, y: 11, type: "platform", toX: 24 },
+    { room: 0, x: 12, y: 11, type: "training-dummy" },
     { room: 1, x: 3, y: 11, type: "launch-pad" },
     { room: 1, x: 6, y: 8, type: "push-zone", width: 5, height: 4 },
     { room: 2, x: 7, y: 9, type: "walker" },
@@ -160,5 +163,6 @@ export const testStage = {
       x, y, width: spawn.width * TILE_SIZE, height: spawn.height * TILE_SIZE,
     }),
     walker: ({ x, y }) => new Walker({ x, y }),
+    "training-dummy": ({ x, y }) => new TrainingDummy({ x, y }),
   },
 };

@@ -34,6 +34,9 @@ number that fits the window.
 - `index.html?stage=test` opens the five-room test stage, played by Elijah: arrows move, Z jumps
   (tap for a hop, hold for a full jump), X fires a Light Bolt and holding it charges a bigger one, up
   and down climb ladders, Z lets go of one.
+- `index.html?stage=test&powers=all` lends Elijah every power for that visit, without recording any:
+  Q and E switch, Enter pauses on the weapon menu, and the training dummy on room 0's middle floor
+  floats up what each hit would deal Kerubiel, Seraphiel and Gabriel, a weakness in gold.
 - `index.html?scene=jukebox` lists every song, jingle and sound effect: up and down choose, Z plays
   and X stops.
 
@@ -64,8 +67,8 @@ node --test
 ```
 
 Node 20 or newer. The timestep, input, sprite sheets, scenes, progress, note parser, music
-schedule, tile collision, room transitions, the stage scene and Elijah's movement, charge, hurt and
-bolts are pure modules tested without a browser.
+schedule, tile collision, room transitions, the stage scene, Elijah's movement, charge, hurt and
+bolts, the weakness table, weapon energy and weapon cycling are pure modules tested without a browser.
 
 ## Layout
 
@@ -75,6 +78,7 @@ bolts are pure modules tested without a browser.
 - `src/world/` — tile maps, collision, camera and rooms, entities and enemies, the HUD and the
   `stage` scene.
 - `src/player/` — Elijah: his movement, charge, hurt, the Light Bolt and his sprite sheet.
+- `src/combat/` — the weakness table, weapon energy and cycling, the three powers and the pause menu.
 - `src/stages/` — the stage definitions; `test/` is the test stage.
 - `test/` mirrors `src/`.
 

@@ -11,6 +11,8 @@ import { gateTouched, GateShutter, GATE_INSET } from "./chamber-gate.js";
 import { World } from "./world.js";
 import { drawHud } from "./hud.js";
 import { Elijah } from "../player/elijah.js";
+import { progress as defaultProgress } from "../engine/progress.js";
+import { WeaponMenu } from "../combat/weapon-menu.js";
 
 /** Steps from a death to the restart. */
 export const DEATH_STEPS = 90;
@@ -24,19 +26,23 @@ const OPPOSITE = { left: "right", right: "left", up: "down", down: "up" };
 /**
  * The `stage` scene: plays one C5 stage room by room — scrolling between rooms, killing on spikes,
  * pits and empty health, restarting at the start or the checkpoint passed, opening the chamber gate,
- * and playing the stage's song and the death jingle.
+ * pausing on the weapon menu, and playing the stage's song and the death jingle.
+ *
+ * Booted with `powers: "all"`, Elijah may use every power for this stage, whatever progress says.
  */
 export class StageScene {
   constructor({
-    stages = defaultStages, audio = defaultAudio, random = Math.random, createPlayer = () => new Elijah(),
+    stages = defaultStages, audio = defaultAudio, random = Math.random, progress = defaultProgress,
+    createPlayer = (ownsPower) => new Elijah({ ownsPower }),
   } = {}) {
     this.stages = stages;
     this.audio = audio;
     this.random = random;
+    this.progress = progress;
     this.createPlayer = createPlayer;
   }
 
-  enter({ stageId } = {}) {
+  enter({ stageId, powers } = {}) {
     this.stage = this.stages[stageId] ?? null;
     if (!this.stage) {
       this.missingId = stageId;
@@ -44,7 +50,8 @@ export class StageScene {
     }
     this.rooms = createRooms(this.stage);
     this.tileIndex = new Map(frameNames(this.stage.tileset).map((name, index) => [name, index]));
-    this.player = this.createPlayer();
+    this.ownsPower = powers === "all" ? () => true : (weaponId) => this.progress.ownsPower(weaponId);
+    this.player = this.createPlayer(this.ownsPower);
     this.world = new World({ player: this.player, audio: this.audio, random: this.random });
     this.checkpointPassed = false;
     this.travel = { x: 0, y: 0 };
@@ -70,6 +77,10 @@ export class StageScene {
 
   update(input) {
     if (!this.stage) return;
+    if (this.state === "paused") {
+      this.stepMenu(input);
+      return;
+    }
     if (this.fadeIn > 0) this.fadeIn -= 1;
     if (this.state === "dying") {
       this.timer += 1;
@@ -83,11 +94,22 @@ export class StageScene {
     } else if (this.state === "closing") {
       this.shutter.step();
       if (this.shutter.done) Object.assign(this, { state: "playing", shutter: null });
+    } else if (input.pressed("start")) {
+      this.menu = new WeaponMenu({ player: this.player, ownsPower: this.ownsPower, playEffect: (name) => this.audio.playEffect(name) });
+      this.state = "paused";
     } else {
       this.world.cameraX = this.cameraX;
       this.world.step(input);
       this.afterStep();
     }
+  }
+
+  /** While paused nothing moves and no timer runs (BR5.4); only the menu answers the keys. */
+  stepMenu(input) {
+    const choice = this.menu.update(input);
+    if (!choice) return;
+    if (choice.weaponId) this.player.equip(choice.weaponId, this.world);
+    Object.assign(this, { state: "playing", menu: null });
   }
 
   afterStep() {
@@ -162,13 +184,14 @@ export class StageScene {
       this.drawRoom(screen, this.transition.to, to);
       this.player.draw(screen, to);
     } else {
-      const camera = { x: this.cameraX, y: 0 };
+      const camera = { x: this.cameraX + this.world.shakeOffset(), y: 0 };
       this.stage.backdrop?.draw(screen, { ...camera, travelX: this.travel.x, travelY: this.travel.y });
       this.drawRoom(screen, this.room, camera);
       this.world.draw(screen, camera);
       this.player.draw(screen, camera);
     }
     drawHud(screen, this.player);
+    this.menu?.draw(screen);
     const fade = this.state === "dying" ? (this.timer - (DEATH_STEPS - FADE_STEPS)) / FADE_STEPS : this.fadeIn / FADE_STEPS;
     if (fade <= 0) return;
     screen.fillRectangle(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT, `rgba(0, 0, 0, ${Math.min(1, fade)})`);
