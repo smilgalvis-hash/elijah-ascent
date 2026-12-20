@@ -234,6 +234,7 @@ test("touching the chamber gate opens it, scrolls into the chamber and shuts it 
   assert.equal(scene.inChamber, true);
   assert.equal(scene.player.x, 32);
   assert.equal(runUntil(scene, input, () => scene.state === "playing"), GATE_STEPS);
+  runUntil(scene, input, () => scene.chamber.fighting);
   run(scene, input, 60, ["ArrowLeft"]);
   assert.equal(scene.player.x, 16, "the shut gate holds him in the chamber");
 });

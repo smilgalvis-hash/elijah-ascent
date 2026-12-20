@@ -43,10 +43,10 @@ test("Z plays the chosen entry through the player and X stops", () => {
   const input = new Input();
   jukebox.enter({});
   tap(jukebox, input, "KeyZ");
-  tap(jukebox, input, "ArrowDown");
+  Object.keys(songs).forEach(() => tap(jukebox, input, "ArrowDown"));
   tap(jukebox, input, "KeyZ");
   tap(jukebox, input, "KeyX");
-  assert.deepEqual(player.calls, [["playSong", "Test Song"], ["playJingle", "Stage Start"], ["stopSong"]]);
+  assert.deepEqual(player.calls, [["playSong", Object.values(songs)[0].title], ["playJingle", Object.values(jingles)[0].title], ["stopSong"]]);
 });
 
 test("every effect in the jukebox plays", () => {

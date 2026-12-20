@@ -12,6 +12,8 @@ import { World } from "./world.js";
 import { drawHud } from "./hud.js";
 import { Elijah } from "../player/elijah.js";
 import { progress as defaultProgress } from "../engine/progress.js";
+import { scenes } from "../engine/scenes.js";
+import { Chamber } from "../angels/chamber.js";
 import { WeaponMenu } from "../combat/weapon-menu.js";
 
 /** Steps from a death to the restart. */
@@ -25,8 +27,10 @@ const OPPOSITE = { left: "right", right: "left", up: "down", down: "up" };
 
 /**
  * The `stage` scene: plays one C5 stage room by room — scrolling between rooms, killing on spikes,
- * pits and empty health, restarting at the start or the checkpoint passed, opening the chamber gate,
- * pausing on the weapon menu, and playing the stage's song and the death jingle.
+ * pits and empty health, restarting at the start or the checkpoint passed, opening the chamber gate
+ * onto the stage's angel, pausing on the weapon menu, and playing the stage's song and the death jingle.
+ *
+ * Once Elijah is through the gate, a life lost restarts him there, with the angel fought anew.
  *
  * Booted with `powers: "all"`, Elijah may use every power for this stage, whatever progress says.
  */
@@ -34,12 +38,14 @@ export class StageScene {
   constructor({
     stages = defaultStages, audio = defaultAudio, random = Math.random, progress = defaultProgress,
     createPlayer = (ownsPower) => new Elijah({ ownsPower }),
+    changeScene = (id, parameters) => scenes.change(id, parameters),
   } = {}) {
     this.stages = stages;
     this.audio = audio;
     this.random = random;
     this.progress = progress;
     this.createPlayer = createPlayer;
+    this.changeScene = changeScene;
   }
 
   enter({ stageId, powers } = {}) {
@@ -54,19 +60,38 @@ export class StageScene {
     this.player = this.createPlayer(this.ownsPower);
     this.world = new World({ player: this.player, audio: this.audio, random: this.random });
     this.checkpointPassed = false;
+    this.chamberEntry = null;
     this.travel = { x: 0, y: 0 };
     this.restart();
   }
 
-  /** Begins a life: at the checkpoint once passed, else the start, at full health with the room's enemies back. */
+  /**
+   * Begins a life at full health with the room's enemies back: inside the chamber gate once through
+   * it, in silence for the angel's introduction; else at the checkpoint once passed, else the start.
+   */
   restart() {
-    const place = (this.checkpointPassed && this.stage.checkpoint) || this.stage.start || DEFAULT_START;
+    const place = this.chamberEntry ?? ((this.checkpointPassed && this.stage.checkpoint) || this.stage.start || DEFAULT_START);
     this.player.reset(place.x * TILE_SIZE, place.y * TILE_SIZE);
     this.enterRoom(this.rooms[place.room]);
     this.cameraX = centredX(this.player.centreX, this.room.width);
-    Object.assign(this, { state: "playing", timer: 0, transition: null, shutter: null, inChamber: false });
+    Object.assign(this, { state: "playing", timer: 0, transition: null, shutter: null, inChamber: false, chamber: null });
     this.fadeIn = FADE_STEPS;
-    this.audio.playSong(this.stage.song);
+    if (!this.chamberEntry) {
+      this.audio.playSong(this.stage.song);
+      return;
+    }
+    this.inChamber = true;
+    this.audio.stopSong();
+    this.openChamber();
+  }
+
+  /** Brings the stage's angel into the chamber, its introduction first. */
+  openChamber() {
+    if (!this.stage.angel) return;
+    this.chamber = new Chamber({
+      definition: this.stage.angel, world: this.world, player: this.player, room: this.room,
+      audio: this.audio, progress: this.progress, seed: Math.floor(this.random() * 2 ** 32),
+    });
   }
 
   enterRoom(room) {
@@ -93,14 +118,19 @@ export class StageScene {
       this.advanceTransition();
     } else if (this.state === "closing") {
       this.shutter.step();
-      if (this.shutter.done) Object.assign(this, { state: "playing", shutter: null });
+      if (!this.shutter.done) return;
+      Object.assign(this, { state: "playing", shutter: null });
+      this.openChamber();
+    } else if (this.chamber && !this.chamber.fighting) {
+      const next = this.chamber.step();
+      if (next) this.changeScene(next.sceneId, next.parameters);
     } else if (input.pressed("start")) {
       this.menu = new WeaponMenu({ player: this.player, ownsPower: this.ownsPower, playEffect: (name) => this.audio.playEffect(name) });
       this.state = "paused";
     } else {
       this.world.cameraX = this.cameraX;
       this.world.step(input);
-      this.afterStep();
+      if (!this.chamber?.checkDefeat()) this.afterStep();
     }
   }
 
@@ -163,6 +193,12 @@ export class StageScene {
     }
     this.shutter = GateShutter.closingBehind(transition.to, OPPOSITE[transition.side]);
     Object.assign(this, { state: "closing", inChamber: true });
+    this.chamberEntry = {
+      room: this.room.index,
+      x: Math.floor(this.player.centreX / TILE_SIZE),
+      y: Math.floor((this.player.y + this.player.height - 1) / TILE_SIZE),
+    };
+    this.audio.stopSong();
   }
 
   draw(screen) {
@@ -189,6 +225,7 @@ export class StageScene {
       this.drawRoom(screen, this.room, camera);
       this.world.draw(screen, camera);
       this.player.draw(screen, camera);
+      this.chamber?.draw(screen, camera);
     }
     drawHud(screen, this.player);
     this.drawFade(screen);

@@ -119,6 +119,11 @@ export class Elijah extends Entity {
     world?.playEffect("weapon-switch");
   }
 
+  /** Lets a charge in his hands go unfired, as when he is held still and cannot shoot. */
+  dropCharge() {
+    this.chargeSteps = 0;
+  }
+
   /**
    * Fires on a press, charges while fire is held, and releases a charged bolt when it is let go.
    * A knockback takes the weapon from him with his other controls, and the blow breaks any charge.
