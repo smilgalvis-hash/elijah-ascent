@@ -47,7 +47,7 @@ export function announcementFor(power) {
 /**
  * The `power-received` scene (W1.6): Elijah stands on a starry gold field in his new power's colours
  * while the announcement and its hint type out over the `power-received` jingle. Start, or six
- * seconds, returns to the stage select, or to the title while there is no stage select.
+ * seconds, returns to the stage select.
  *
  * The chamber has already recorded the trial and the power; this scene only tells of it.
  */
@@ -55,9 +55,8 @@ export class PowerReceivedScene {
   constructor({
     audio = defaultAudio,
     changeScene = (id) => scenes.change(id),
-    returnSceneId = () => (scenes.factories.has("stage-select") ? "stage-select" : "title"),
   } = {}) {
-    Object.assign(this, { audio, changeScene, returnSceneId });
+    Object.assign(this, { audio, changeScene });
   }
 
   enter({ power = null } = {}) {
@@ -71,7 +70,7 @@ export class PowerReceivedScene {
     this.steps += 1;
     if (!input.pressed("start") && this.steps < RETURN_STEPS) return;
     this.leaving = true;
-    this.changeScene(this.returnSceneId());
+    this.changeScene("stage-select");
   }
 
   /** The two lines as typed so far: the announcement first, the hint after a pause. */

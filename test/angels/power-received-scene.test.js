@@ -26,10 +26,10 @@ const recordingScreen = () => {
   return screen;
 };
 
-const showing = (power, returnSceneId = () => "title") => {
+const showing = (power) => {
   const audio = recordingAudio();
   const changes = [];
-  const scene = new PowerReceivedScene({ audio, changeScene: (id) => changes.push(id), returnSceneId });
+  const scene = new PowerReceivedScene({ audio, changeScene: (id) => changes.push(id) });
   scene.enter({ angelId: "kerubiel", power });
   return { scene, audio, changes, input: new Input() };
 };
@@ -77,26 +77,18 @@ test("W1.6 — Elijah stands in the new power's palette on a gold field", () => 
   assert.deepEqual(screen.texts.map(([text]) => text), ["ELIJAH RECEIVED TRUMPET CALL!", "THE CALL THAT SHATTERS GALES."]);
 });
 
-test("W1.6 — Start returns at once, to the title while there is no stage select", () => {
+test("W1.6 — Start returns at once to the stage select", () => {
   const { scene, input, changes } = showing("whirlwind");
   run(scene, input, 10);
   input.keyDown("Enter");
   run(scene, input, 3);
-  assert.deepEqual(changes, ["title"]);
+  assert.deepEqual(changes, ["stage-select"]);
 });
 
 test("W1.6 — waiting six seconds returns on its own, once", () => {
-  const { scene, input, changes } = showing("whirlwind", () => "stage-select");
+  const { scene, input, changes } = showing("whirlwind");
   run(scene, input, RETURN_STEPS - 1);
   assert.deepEqual(changes, []);
   run(scene, input, 60);
   assert.deepEqual(changes, ["stage-select"]);
-});
-
-test("without a stage select registered, the default return is the title", () => {
-  const changes = [];
-  const scene = new PowerReceivedScene({ audio: recordingAudio(), changeScene: (id) => changes.push(id) });
-  scene.enter({});
-  run(scene, new Input(), RETURN_STEPS);
-  assert.deepEqual(changes, ["title"]);
 });
