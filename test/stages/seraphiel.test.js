@@ -11,7 +11,7 @@ import { CenserKeeper, FallingSpark, censerKeeperSheet, THROW_STEPS } from "../.
 import { CoalHopper, BurningSpot, coalHopperSheet, BURN_STEPS } from "../../src/stages/seraphiel/coal-hopper.js";
 import {
   seraphielDefinition, ARENA, FallingCoal, WingFlame, FireRing, RAIN_COALS, RAIN_SLOT_WIDTH, RAIN_REACH, RAIN_TELL_STEPS,
-  SWEEP_BANDS, SWEEP_Y, RING_GAP_SPOTS, FOLDED_STEPS,
+  SWEEP_BANDS, SWEEP_Y, RING_GAP_SPOTS, FOLDED_STEPS, ringGapWalkable,
 } from "../../src/stages/seraphiel/seraphiel.js";
 import { seraphielSheet } from "../../src/stages/seraphiel/seraphiel-sheet.js";
 import { theBurningAltar } from "../../src/audio/songs/the-burning-altar.js";
@@ -521,6 +521,49 @@ test("holy-cry — two rings of fire roll out along the floor, each with a gap E
   fight.input.keyUp(walk);
   while (fight.angel.patternId === "holy-cry") fight.step();
   assert.equal(fight.player.hurts, 0, "he reaches the second gap in time, and it passes over him too");
+});
+
+/** Stands Elijah in the first ring's gap, then walks him to the second's once that ring has passed him. */
+const walkBetweenRingGaps = (first, second) => {
+  const fight = arena({ seed: 2, playerX: 120 });
+  untouchable(fight.player);
+  runUntilPattern(fight, "holy-cry");
+  fight.angel.memory.gaps = [first, second];
+  fight.player.hurts = 0;
+  fight.player.x = first - fight.player.width / 2;
+  while (of(fight, FireRing).length === 0) fight.step();
+  const ring = of(fight, FireRing)[0];
+  const passed = Math.hypot(Math.abs(first - ring.centre.x) + fight.player.width, ARENA.floor - ring.centre.y) + 4;
+  while (ring.radius < passed) fight.step();
+  const walk = second > first ? "ArrowRight" : "ArrowLeft";
+  fight.input.keyDown(walk);
+  while (Math.abs(fight.player.centreX - second) > 1) fight.step();
+  fight.input.keyUp(walk);
+  while (fight.angel.patternId === "holy-cry") fight.step();
+  return { hurts: fight.player.hurts, centre: ring.centre };
+};
+
+test("holy-cry — every pair of gaps it may open, Elijah walks between at a run once the first ring has passed", () => {
+  for (const first of RING_GAP_SPOTS) {
+    for (const second of RING_GAP_SPOTS.filter((spot) => spot !== first)) {
+      const { hurts, centre } = walkBetweenRingGaps(first, second);
+      assert.equal(hurts === 0, ringGapWalkable(centre, first, second), `${first} to ${second}: ${hurts} hurts`);
+    }
+  }
+});
+
+test("holy-cry — it opens only gaps Elijah can walk between, never 40 then 168 or 216 then 88, and each of those", () => {
+  const centre = { x: (ARENA.left + ARENA.right) / 2, y: ARENA.ceiling + seraphielSheet.frameHeight / 2 };
+  const walkable = RING_GAP_SPOTS.flatMap((first) => RING_GAP_SPOTS.filter((second) => second !== first && ringGapWalkable(centre, first, second)).map((second) => `${first}>${second}`));
+  assert.equal(walkable.length, 8);
+  for (const unreachable of ["40>168", "40>216", "216>88", "216>40"]) assert.ok(!walkable.includes(unreachable), unreachable);
+  const opened = new Set();
+  for (let seed = 1; seed <= 200; seed += 1) {
+    const angel = { memory: {}, height: seraphielSheet.frameHeight, random: createSeededRandom(seed) };
+    seraphielDefinition.patterns["holy-cry"].enter(angel);
+    opened.add(angel.memory.gaps.join(">"));
+  }
+  assert.deepEqual([...opened].sort(), walkable.sort());
 });
 
 test("AC8.3 — with every power, Whirlwind deals 4 and folds the wings; Living Coal deals 0 with a ping", () => {

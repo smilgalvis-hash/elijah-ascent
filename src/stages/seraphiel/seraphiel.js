@@ -2,7 +2,7 @@ import { Entity, overlaps } from "../../world/entity.js";
 import { CHOOSE } from "../../angels/angel.js";
 import { randomInteger } from "../../angels/seeded-random.js";
 import { burst } from "../../world/sparks.js";
-import { ELIJAH_HEIGHT } from "../../player/constants.js";
+import { ELIJAH_HEIGHT, ELIJAH_WIDTH, RUN_SPEED } from "../../player/constants.js";
 import { seraphielSheet } from "./seraphiel-sheet.js";
 
 /** What each of Seraphiel's fires costs Elijah. */
@@ -190,6 +190,26 @@ export function ringGapAngles(centre, spotX) {
 }
 
 /**
+ * Whether Elijah, leaving the gap over `from` once the first ring has passed him there, can walk at
+ * running speed to the gap over `to` before the second ring reaches him — the only pairs of gaps the
+ * holy cry may open, so that its second gap is always one he can reach.
+ */
+export function ringGapWalkable(centre, from, to) {
+  const radiusAt = (steps) => RING_START_RADIUS + steps * RING_SPEED;
+  const nearest = (x) => Math.hypot(Math.max(0, Math.abs(x - centre.x) - ELIJAH_WIDTH / 2), ARENA.floor - ELIJAH_HEIGHT - centre.y);
+  const farthest = Math.hypot(Math.abs(from - centre.x) + ELIJAH_WIDTH / 2, ARENA.floor - centre.y) + RING_MOTE_SIZE;
+  let steps = 0;
+  while (radiusAt(steps) < farthest) steps += 1;
+  const sheltered = (x) => Math.abs(x - to) <= RING_GAP_HALF_WIDTH - ELIJAH_WIDTH / 2;
+  for (let x = from; !sheltered(x); steps += 1) {
+    x += Math.sign(to - from) * RUN_SPEED;
+    const second = steps + 1 - RING_GAP_STEPS;
+    if (second >= 0 && radiusAt(second) + RING_MOTE_SIZE >= nearest(x)) return false;
+  }
+  return true;
+}
+
+/**
  * One ring of the holy cry: fire spreading from Seraphiel in every direction, so it rolls outward
  * along the floor, with one gap that passes over a single spot of it. Each mote of fire drawn is a
  * mote that burns.
@@ -344,11 +364,12 @@ const patterns = {
   "holy-cry": {
     enter(angel) {
       angel.memory.lastAttack = "holy-cry";
-      const first = randomInteger(angel.random, 0, RING_GAP_SPOTS.length - 1);
-      const others = RING_GAP_SPOTS.filter((_, index) => index !== first && Math.abs(index - first) <= 2);
+      const centre = { x: (ARENA.left + ARENA.right) / 2, y: CRY_Y + angel.height / 2 };
+      const first = RING_GAP_SPOTS[randomInteger(angel.random, 0, RING_GAP_SPOTS.length - 1)];
+      const others = RING_GAP_SPOTS.filter((spot) => spot !== first && ringGapWalkable(centre, first, spot));
       Object.assign(angel.memory, {
         cry: "rising",
-        gaps: [RING_GAP_SPOTS[first], others[randomInteger(angel.random, 0, others.length - 1)]],
+        gaps: [first, others[randomInteger(angel.random, 0, others.length - 1)]],
         cryX: (ARENA.left + ARENA.right) / 2 - angel.width / 2,
         crySteps: 0,
         rings: [],
