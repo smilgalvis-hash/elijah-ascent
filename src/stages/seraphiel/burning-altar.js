@@ -23,6 +23,7 @@ import { seraphielDefinition } from "./seraphiel.js";
 export const burningAltar = {
   id: "seraphiel",
   title: "The Burning Altar",
+  angelId: "seraphiel",
   tileset: altarTileset,
   palette: altarTileset.palette,
   song: theBurningAltar,

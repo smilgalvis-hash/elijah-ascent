@@ -175,7 +175,7 @@ function play(scene, steps, { input = new Input(), limit = 900 } = {}) {
 
 test("AC8.6, BR8.1 — the stage is a valid C5 definition registered as `seraphiel`", () => {
   assert.equal(stages.seraphiel, burningAltar);
-  assert.equal(burningAltar.id, "seraphiel");
+  assert.deepEqual([burningAltar.id, burningAltar.title, burningAltar.angelId], ["seraphiel", "The Burning Altar", "seraphiel"]);
   const rooms = validateStage(burningAltar);
   assert.equal(rooms.length, 13, "twelve rooms and the chamber");
   burningAltar.rooms.forEach((room, index) => {
