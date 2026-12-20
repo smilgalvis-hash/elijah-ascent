@@ -33,7 +33,9 @@ number that fits the window.
   `UNKNOWN STAGE: <id>`.
 - `index.html?stage=test` opens the five-room test stage, played by Elijah: arrows move, Z jumps
   (tap for a hop, hold for a full jump), X fires a Light Bolt and holding it charges a bigger one, up
-  and down climb ladders, Z lets go of one.
+  and down climb ladders, Z lets go of one. Through the chamber gate in room 3 waits Testiel, a grey
+  placeholder angel that hops and fires a slow orb; beat it to see the angel's defeat and the
+  power-received screen, which grants nothing for Testiel.
 - `index.html?stage=test&powers=all` lends Elijah every power for that visit, without recording any:
   Q and E switch, Enter pauses on the weapon menu, and the training dummy on room 0's middle floor
   floats up what each hit would deal Kerubiel, Seraphiel and Gabriel, a weakness in gold.
@@ -58,7 +60,18 @@ platform, `H` ladder, `^` spikes, `~` pit of light, `G` chamber gate. `tileTypes
 each naming a tileset frame and one of those behaviours. `exits` name the next room by side (`left`,
 `right`, `up`, `down`). `start` and `checkpoint` are `{ room, x, y }` in tiles; `spawns` place
 `enemyTypes` by tile, each type a function of `{ x, y, spawn }` in pixels returning an entity. The
-stage also names its `tileset`, `song` and optional `backdrop.draw(screen, camera)`.
+stage also names its `tileset`, `song` and optional `backdrop.draw(screen, camera)`, and its `angel`.
+
+## Angels
+
+A stage's `angel` is data too: its `id`, `name`, `title`, `sheet`, the `power` it grants,
+`maximumHealth`, its `patterns`, `choosePattern(angel, world)` and `weaknessReaction`
+(`{ pattern, durationTicks }`). Exactly one pattern runs at a time. Each pattern is
+`{ enter(angel, world), update(angel, world) }`: `update` returns `null` to carry on, another
+pattern's id to switch to it, or `CHOOSE` (from `src/angels/angel.js`) to end and let
+`choosePattern` pick. Patterns set the angel's `vx`, `vy`, `facing` and `frame`, keep their own state
+in `angel.memory`, read `angel.patternSteps` and draw chance from `angel.random`, which is seeded.
+An optional `introPose` names the frame the angel strikes in its introduction.
 
 ## Test
 
@@ -68,7 +81,8 @@ node --test
 
 Node 20 or newer. The timestep, input, sprite sheets, scenes, progress, note parser, music
 schedule, tile collision, room transitions, the stage scene, Elijah's movement, charge, hurt and
-bolts, the weakness table, weapon energy and weapon cycling are pure modules tested without a browser.
+bolts, the weakness table, weapon energy and weapon cycling, the angels' pattern machine, the
+chamber and the power-received screen are pure modules tested without a browser.
 
 ## Layout
 
@@ -79,6 +93,8 @@ bolts, the weakness table, weapon energy and weapon cycling are pure modules tes
   `stage` scene.
 - `src/player/` — Elijah: his movement, charge, hurt, the Light Bolt and his sprite sheet.
 - `src/combat/` — the weakness table, weapon energy and cycling, the three powers and the pause menu.
+- `src/angels/` — the angel and its patterns, the chamber's introduction, battle and defeat, the
+  angel's health bar and the power-received screen.
 - `src/stages/` — the stage definitions; `test/` is the test stage.
 - `test/` mirrors `src/`.
 

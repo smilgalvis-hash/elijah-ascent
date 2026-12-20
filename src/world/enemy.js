@@ -10,7 +10,8 @@ export const DEATH_SPARKS = 4;
 export const DROP_CHANCE = 1 / 8;
 
 const flashPalettes = new WeakMap();
-const flashPaletteOf = (sheet) => {
+/** The sheet's palette with every colour turned white, as a struck enemy or angel flashes. */
+export const flashPaletteOf = (sheet) => {
   if (!flashPalettes.has(sheet)) {
     flashPalettes.set(sheet, sheet.palette.map((colour, index) => (index === 0 ? colour : "#ffffff")));
   }
