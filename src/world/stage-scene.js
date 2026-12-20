@@ -191,7 +191,12 @@ export class StageScene {
       this.player.draw(screen, camera);
     }
     drawHud(screen, this.player);
+    this.drawFade(screen);
+    // The pause screen sits above everything, a fade frozen by the pause included.
     this.menu?.draw(screen);
+  }
+
+  drawFade(screen) {
     const fade = this.state === "dying" ? (this.timer - (DEATH_STEPS - FADE_STEPS)) / FADE_STEPS : this.fadeIn / FADE_STEPS;
     if (fade <= 0) return;
     screen.fillRectangle(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT, `rgba(0, 0, 0, ${Math.min(1, fade)})`);

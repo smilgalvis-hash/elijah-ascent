@@ -58,13 +58,13 @@ test("FR11 — up and down move the cursor with `select`, wrapping; Enter choose
   assert.deepEqual(menu.update(press(input, "Escape")), { weaponId: null });
 });
 
-const playTestStage = (powers) => {
+const playTestStage = (powers, steps = 40) => {
   const effects = [];
   const audio = { playSong() {}, playJingle() {}, stopSong() {}, playEffect: (name) => effects.push(name) };
   const scene = new StageScene({ audio, random: () => 0.5, progress: { ownsPower: (id) => id === "light-bolt" } });
   scene.enter({ stageId: "test", powers });
   const input = new Input();
-  for (let step = 0; step < 40; step += 1) scene.update(idle(input));
+  for (let step = 0; step < steps; step += 1) scene.update(idle(input));
   effects.length = 0;
   return { scene, input, effects };
 };
@@ -84,6 +84,23 @@ test("BR5.4 — Enter pauses: nothing moves and no timer runs until the menu clo
   const screen = recordingScreen();
   scene.draw(screen);
   assert.ok(screen.texts.some(([text]) => text === "PAUSE"), "the menu is drawn over the stage");
+});
+
+test("BR5.4 — a pause inside the fade-in still shows the menu: no fill is drawn after the PAUSE text", () => {
+  const { scene, input } = playTestStage("all", 1);
+  scene.update(press(input, "Enter"));
+  for (let step = 0; step < 60; step += 1) scene.update(idle(input));
+  assert.equal(scene.state, "paused");
+  assert.ok(scene.fadeIn > 0, "the fade-in is frozen part way");
+  const order = [];
+  const screen = recordingScreen();
+  screen.fillRectangle = (...call) => order.push(["fill", call[4]]);
+  screen.drawText = (text) => order.push(["text", text]);
+  scene.draw(screen);
+  const pause = order.findIndex(([kind, value]) => kind === "text" && value === "PAUSE");
+  assert.ok(pause >= 0, "the menu is drawn");
+  const blackAfter = order.slice(pause).filter(([kind, colour]) => kind === "fill" && String(colour).startsWith("rgba(0, 0, 0"));
+  assert.deepEqual(blackAfter, [], "the fade overlay is drawn beneath the menu");
 });
 
 test("W1 — Enter in the menu equips the choice and resumes; Escape resumes unchanged", () => {
