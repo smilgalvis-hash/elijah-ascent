@@ -5,7 +5,7 @@ import { World } from "../../src/world/world.js";
 import { Enemy, FLASH_STEPS } from "../../src/world/enemy.js";
 import { Spark } from "../../src/world/sparks.js";
 import { HealthOrb, EnergyOrb, pickupSheet } from "../../src/world/pickups.js";
-import { PlaceholderPlayer } from "../../src/world/placeholder-player.js";
+import { BoxPlayer } from "./box-player.js";
 import { validateSheet } from "../../src/engine/sprite-sheet.js";
 import { Input } from "../../src/engine/input.js";
 
@@ -14,7 +14,7 @@ const rows = [...Array(13).fill(blank), "################"];
 
 const setUp = (randoms = [0.9]) => {
   const effects = [];
-  const player = new PlaceholderPlayer();
+  const player = new BoxPlayer();
   const queue = [...randoms];
   const world = new World({ player, audio: { playEffect: (name) => effects.push(name) }, random: () => queue.shift() ?? 0.9 });
   world.enterRoom(new TileMap(rows));

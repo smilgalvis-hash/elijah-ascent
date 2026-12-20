@@ -19,6 +19,8 @@ export class World {
     this.room = null;
     this.entities = [];
     this.platformTopsBefore = new Map();
+    /** The left edge of the view the stage shows, so a shot knows when it has left the screen. */
+    this.cameraX = 0;
     this.behaviourAt = (column, row) => this.room.behaviourAt(column, row);
   }
 

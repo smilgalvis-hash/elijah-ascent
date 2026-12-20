@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { TileMap } from "../../src/world/tile-map.js";
 import { World } from "../../src/world/world.js";
 import { MovingPlatform } from "../../src/world/platform.js";
-import { PlaceholderPlayer } from "../../src/world/placeholder-player.js";
+import { BoxPlayer } from "./box-player.js";
 import { Enemy } from "../../src/world/enemy.js";
 import { Input } from "../../src/engine/input.js";
 
@@ -12,7 +12,7 @@ const map = (rows) => new TileMap(rows);
 const tileset = { frames: { platform: [] } };
 
 const worldIn = (rows) => {
-  const player = new PlaceholderPlayer();
+  const player = new BoxPlayer();
   const world = new World({ player });
   world.enterRoom(map(rows));
   return { world, player };

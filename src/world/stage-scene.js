@@ -9,8 +9,8 @@ import { followX, centredX } from "./camera.js";
 import { createRooms, exitCrossed, fellOut, RoomTransition } from "./rooms.js";
 import { gateTouched, GateShutter, GATE_INSET } from "./chamber-gate.js";
 import { World } from "./world.js";
-import { PlaceholderPlayer } from "./placeholder-player.js";
 import { drawHud } from "./hud.js";
+import { Elijah } from "../player/elijah.js";
 
 /** Steps from a death to the restart. */
 export const DEATH_STEPS = 90;
@@ -28,7 +28,7 @@ const OPPOSITE = { left: "right", right: "left", up: "down", down: "up" };
  */
 export class StageScene {
   constructor({
-    stages = defaultStages, audio = defaultAudio, random = Math.random, createPlayer = () => new PlaceholderPlayer(),
+    stages = defaultStages, audio = defaultAudio, random = Math.random, createPlayer = () => new Elijah(),
   } = {}) {
     this.stages = stages;
     this.audio = audio;
@@ -73,6 +73,7 @@ export class StageScene {
     if (this.fadeIn > 0) this.fadeIn -= 1;
     if (this.state === "dying") {
       this.timer += 1;
+      this.player.stepDying();
       if (this.timer >= DEATH_STEPS) this.restart();
     } else if (this.state === "opening") {
       this.shutter.step();
@@ -83,6 +84,7 @@ export class StageScene {
       this.shutter.step();
       if (this.shutter.done) Object.assign(this, { state: "playing", shutter: null });
     } else {
+      this.world.cameraX = this.cameraX;
       this.world.step(input);
       this.afterStep();
     }
@@ -113,6 +115,7 @@ export class StageScene {
 
   die() {
     Object.assign(this, { state: "dying", timer: 0 });
+    this.player.die(this.world);
     this.audio.playJingle(jingles.death);
   }
 
@@ -163,11 +166,14 @@ export class StageScene {
       this.stage.backdrop?.draw(screen, { ...camera, travelX: this.travel.x, travelY: this.travel.y });
       this.drawRoom(screen, this.room, camera);
       this.world.draw(screen, camera);
-      if (this.state !== "dying") this.player.draw(screen, camera);
+      this.player.draw(screen, camera);
     }
     drawHud(screen, this.player);
     const fade = this.state === "dying" ? (this.timer - (DEATH_STEPS - FADE_STEPS)) / FADE_STEPS : this.fadeIn / FADE_STEPS;
-    if (fade > 0) screen.fillRectangle(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT, `rgba(0, 0, 0, ${Math.min(1, fade)})`);
+    if (fade <= 0) return;
+    screen.fillRectangle(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT, `rgba(0, 0, 0, ${Math.min(1, fade)})`);
+    // The light Elijah takes form in shines through the fade-in it happens during.
+    if (this.player.appearing && this.state === "playing") this.player.draw(screen, { x: this.cameraX, y: 0 });
   }
 
   drawRoom(screen, room, camera) {
